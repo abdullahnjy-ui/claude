@@ -1,0 +1,15 @@
+# إعدادات Supabase CLI
+# الويبهوكس تأتي من fal.ai وميسّر، وهما لا يملكان توكن مستخدم ⇒ يجب تعطيل التحقق من JWT.
+# الحماية بديلاً عنه: WEBHOOK_SECRET و MOYASAR_WEBHOOK_SECRET.
+
+[functions.generate-video]
+verify_jwt = true
+
+[functions.create-invoice]
+verify_jwt = true
+
+[functions.fal-webhook]
+verify_jwt = false
+
+[functions.moyasar-webhook]
+verify_jwt = false

@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ريلزي — حوّل صور منتجاتك إلى فيديوهات إعلانية بالذكاء الاصطناعي</title>
+<meta name="description" content="منصة سعودية لتحويل صور المنتجات إلى فيديوهات إعلانية قصيرة جاهزة لتيك توك والريلز بالذكاء الاصطناعي.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/cairo@5.2.5/index.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+
+<!-- إعداداتك. عدّل config.js فقط — لا تعدّل هذا الملف. -->
+<script src="config.js"></script>
+
+<style>
+  :root{
+    --bg:#070A16;
+    --bg-2:#0B1024;
+    --surface:rgba(255,255,255,.035);
+    --surface-2:rgba(255,255,255,.06);
+    --stroke:rgba(255,255,255,.09);
+    --stroke-2:rgba(255,255,255,.16);
+    --violet:#8B5CF6;
+    --violet-2:#A78BFA;
+    --indigo:#4F46E5;
+    --text:#F3F4F8;
+    --muted:#9AA3BD;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Cairo", ui-sans-serif, "Segoe UI", Tahoma, system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .glow-bg{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .glow-bg::before,.glow-bg::after{
+    content:""; position:absolute; border-radius:50%; filter:blur(120px); opacity:.5;
+  }
+  .glow-bg::before{ width:620px; height:620px; top:-240px; inset-inline-start:-160px;
+    background:radial-gradient(circle,#6D28D9 0%,transparent 70%); }
+  .glow-bg::after{ width:720px; height:720px; top:220px; inset-inline-end:-260px;
+    background:radial-gradient(circle,#1E3A8A 0%,transparent 70%); opacity:.45; }
+  .grid-lines{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 75%);
+  }
+  .wrap{ position:relative; z-index:1; }
+
+  .card{ background:var(--surface); border:1px solid var(--stroke); border-radius:20px;
+         backdrop-filter:blur(14px); }
+  .card-2{ background:var(--surface-2); border:1px solid var(--stroke); border-radius:16px; }
+
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+        font-weight:700; border-radius:14px; cursor:pointer; border:1px solid transparent;
+        transition:transform .15s ease, box-shadow .2s ease, background .2s ease, opacity .2s;
+        font-family:inherit; font-size:.95rem; padding:.72rem 1.3rem; white-space:nowrap; }
+  .btn:active{ transform:scale(.975); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-primary{ color:#fff; background:linear-gradient(135deg,var(--indigo),var(--violet) 55%,#C084FC);
+        box-shadow:0 10px 30px -10px rgba(139,92,246,.8); }
+  .btn-primary:hover:not(:disabled){ box-shadow:0 14px 42px -10px rgba(139,92,246,1); }
+  .btn-ghost{ color:var(--text); background:var(--surface-2); border-color:var(--stroke); }
+  .btn-ghost:hover{ background:rgba(255,255,255,.1); }
+  .btn-sm{ padding:.5rem .95rem; font-size:.85rem; border-radius:11px; }
+
+  .field{ width:100%; background:rgba(255,255,255,.04); border:1px solid var(--stroke);
+          border-radius:13px; padding:.8rem 1rem; color:var(--text); font-family:inherit;
+          font-size:.95rem; transition:border-color .2s, background .2s; }
+  .field:focus{ outline:none; border-color:var(--violet); background:rgba(139,92,246,.07); }
+  .field::placeholder{ color:#6B7392; }
+  label.lbl{ display:block; font-size:.85rem; font-weight:600; color:#C3CAE0; margin-bottom:.45rem; }
+
+  .pill{ display:inline-flex; align-items:center; gap:.4rem; font-size:.78rem; font-weight:600;
+         padding:.34rem .8rem; border-radius:999px; border:1px solid var(--stroke-2);
+         background:rgba(139,92,246,.12); color:#DDD6FE; }
+
+  .grad-text{ background:linear-gradient(100deg,#fff 10%,#C4B5FD 50%,#818CF8 90%);
+              -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  .hidden-v{ display:none !important; }
+
+  .spin{ width:1.05em; height:1.05em; border:2px solid rgba(255,255,255,.3);
+         border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+  .pulse-dot{ width:8px; height:8px; border-radius:50%; background:#FBBF24; animation:pl 1.4s ease-in-out infinite; }
+  @keyframes pl{ 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  .fade-in{ animation:fi .45s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes fi{ from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
+
+  .plan-featured{ border-color:rgba(167,139,250,.55);
+    background:linear-gradient(180deg,rgba(139,92,246,.14),rgba(255,255,255,.03));
+    box-shadow:0 0 0 1px rgba(167,139,250,.25), 0 24px 70px -30px rgba(139,92,246,.75); }
+
+  .step-num{ width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+    font-weight:800; font-size:1.05rem; color:#DDD6FE;
+    background:linear-gradient(135deg,rgba(79,70,229,.35),rgba(139,92,246,.2));
+    border:1px solid rgba(167,139,250,.3); }
+
+  .toast{ position:fixed; inset-block-end:24px; inset-inline-start:50%; transform:translateX(50%);
+    z-index:90; max-width:92vw; }
+  @media (max-width:640px){ .toast{ inset-inline-start:4vw; transform:none; inset-inline-end:4vw; } }
+
+  .ratio-pick{ cursor:pointer; border:1px solid var(--stroke); border-radius:13px; padding:.7rem;
+    text-align:center; background:rgba(255,255,255,.03); transition:.18s; font-size:.85rem; font-weight:600; }
+  .ratio-pick[data-on="1"]{ border-color:var(--violet); background:rgba(139,92,246,.16); color:#EDE9FE; }
+
+  .drop{ border:1.5px dashed var(--stroke-2); border-radius:15px; padding:1.5rem 1rem; text-align:center;
+    cursor:pointer; transition:.18s; background:rgba(255,255,255,.02); }
+  .drop:hover{ border-color:var(--violet); background:rgba(139,92,246,.07); }
+
+  .vid-tile{ position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--stroke);
+    background:#0E1328; aspect-ratio:9/16; }
+  .vid-tile video{ width:100%; height:100%; object-fit:cover; display:block; background:#000; }
+  .vid-tile.sq{ aspect-ratio:1/1; }
+
+  ::-webkit-scrollbar{ width:9px; height:9px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.14); border-radius:99px; }
+
+  .demo-banner{ background:linear-gradient(90deg,rgba(251,191,36,.16),rgba(251,191,36,.06));
+    border-block-end:1px solid rgba(251,191,36,.3); }
+</style>
+</head>
+<body>
+<div class="glow-bg"></div>
+<div class="grid-lines"></div>
+
+<!-- ==========================================================================
+     بوابة الإعداد — تُعرض فقط إذا كانت المفاتيح ناقصة.
+     لا يوجد وضع محاكاة: بدون مفاتيح لا تعمل المنصة، ولا تُعرض أي نتيجة وهمية.
+     ========================================================================== -->
+<div id="setupGate" class="hidden-v" style="position:fixed;inset:0;z-index:100;background:#070A16;overflow:auto">
+  <div class="mx-auto max-w-2xl px-5 py-12">
+    <div class="card p-7 sm:p-9">
+      <span class="pill mb-5" style="background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.4);color:#FDE68A">
+        إعداد مطلوب
+      </span>
+      <h1 class="text-2xl font-extrabold sm:text-3xl">المنصة غير مربوطة بقاعدة البيانات</h1>
+      <p class="mt-4 leading-8 text-[#9AA3BD]">
+        لم يُعثر على مفاتيح Supabase، لذلك أُوقف التشغيل. هذا متعمّد: المنصة
+        لا تعمل بوضع محاكاة ولا تُظهر نتائج وهمية — إمّا تولّد فيديو حقيقياً أو تخبرك بالسبب.
+      </p>
+
+      <div id="setupMissing" class="mt-6 space-y-2"></div>
+
+      <h2 class="mt-8 text-lg font-bold">خطوتان لتشغيلها</h2>
+      <ol class="mt-4 space-y-5">
+        <li class="flex gap-3.5">
+          <div class="step-num shrink-0" style="width:34px;height:34px;font-size:.9rem">١</div>
+          <div class="min-w-0 pt-1">
+            <div class="font-bold">طبّق مخطط قاعدة البيانات</div>
+            <p class="mt-1 text-[13.5px] leading-7 text-[#9AA3BD]">
+              في لوحة Supabase → <b>SQL Editor</b> → الصق محتوى
+              <code class="rounded bg-black/40 px-1.5 py-0.5 text-[12px]" dir="ltr">supabase/schema.sql</code>
+              → Run.
+            </p>
+          </div>
+        </li>
+        <li class="flex gap-3.5">
+          <div class="step-num shrink-0" style="width:34px;height:34px;font-size:.9rem">٢</div>
+          <div class="min-w-0 pt-1">
+            <div class="font-bold">ضع المفتاحين في <code class="text-[13px]" dir="ltr">config.js</code></div>
+            <p class="mt-1 text-[13.5px] leading-7 text-[#9AA3BD]">
+              من <b>Project Settings → API</b> انسخ <code class="text-[12px]" dir="ltr">Project URL</code>
+              و <code class="text-[12px]" dir="ltr">anon public</code>:
+            </p>
+            <pre class="mt-3 overflow-x-auto rounded-xl p-4 text-[12.5px] leading-6" dir="ltr"
+                 style="background:rgba(0,0,0,.45);border:1px solid var(--stroke);color:#C4B5FD">window.REELZY_CONFIG = {
+  SUPABASE_URL:      "https://xxxx.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOi...",
+  ...
+}</pre>
+          </div>
+        </li>
+      </ol>
+
+      <div class="mt-7 rounded-xl p-4 text-[13px] leading-7"
+           style="background:rgba(139,92,246,.1);border:1px solid rgba(167,139,250,.3);color:#DDD6FE">
+        <b>مفتاح <span dir="ltr">anon</span> آمن في المتصفح</b> — هذا تصميمه المقصود، وسياسات RLS
+        هي التي تحمي بياناتك. أمّا <span dir="ltr">service_role</span> و <span dir="ltr">FAL_KEY</span>
+        و <span dir="ltr">MOYASAR_SECRET_KEY</span> فلا تضعها في <span dir="ltr">config.js</span> إطلاقاً —
+        مكانها أسرار دوال Edge على الخادم.
+      </div>
+
+      <!-- ربط فوري حقيقي للتجربة قبل النشر -->
+      <div class="mt-7 border-t pt-6" style="border-color:var(--stroke)">
+        <h2 class="text-lg font-bold">أو اربط الآن من هذا المتصفح</h2>
+        <p class="mt-1.5 text-[13.5px] leading-7 text-[#9AA3BD]">
+          لتجربة منصتك الحقيقية قبل النشر. الاتصال فعلي بمشروعك — لا محاكاة —
+          والمفتاحان يُحفظان في متصفحك وحده (<span dir="ltr">localStorage</span>) ولا يُرسلان لأي جهة.
+          <b>للإنتاج ضعهما في <span dir="ltr">config.js</span></b> ليعملا لكل زائر.
+        </p>
+        <div class="mt-4 space-y-3">
+          <input id="gateUrl" class="field" dir="ltr" placeholder="https://xxxx.supabase.co" autocomplete="off">
+          <input id="gateKey" class="field" dir="ltr" placeholder="anon public key (eyJ...)" autocomplete="off">
+          <p id="gateMsg" class="hidden-v rounded-xl px-4 py-3 text-[13px] leading-6"></p>
+          <div class="flex flex-wrap gap-2.5">
+            <button class="btn btn-primary" onclick="gateConnect()">اتّصل وافحص</button>
+            <button class="btn btn-ghost" onclick="location.reload()">أعدت الإعداد — أعد الفحص</button>
+            <button id="gateClear" class="btn btn-ghost hidden-v" onclick="gateForget()">امسح المفاتيح المحفوظة</button>
+            <a class="btn btn-ghost" href="https://supabase.com/dashboard" target="_blank" rel="noopener">لوحة Supabase ↗</a>
+          </div>
+        </div>
+      </div>
+      <p class="mt-5 text-[12.5px]" style="color:#6F779A">
+        التفاصيل الكاملة ومراجعة التكاليف في <code dir="ltr">README.md</code> ·
+        للتحقق الآلي شغّل <code dir="ltr">node verify.mjs</code>
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ====================== الشريط العلوي ====================== -->
+<header class="sticky top-0 z-50" style="backdrop-filter:blur(16px);background:rgba(7,10,22,.72);border-block-end:1px solid var(--stroke)">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6">
+    <div class="flex h-16 items-center justify-between gap-3">
+      <a href="#/" class="flex items-center gap-2.5 shrink-0" onclick="go('home')">
+        <div class="grid h-9 w-9 place-items-center rounded-xl" style="background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 6px 20px -6px rgba(139,92,246,.9)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 7.5v9l7-4.5-7-4.5Z" fill="#fff"/><rect x="2.6" y="3.4" width="18.8" height="17.2" rx="5" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/></svg>
+        </div>
+        <span class="text-lg font-extrabold tracking-tight">ريلزي</span>
+      </a>
+
+      <nav id="navLinks" class="hidden items-center gap-1 md:flex">
+        <a href="#features" class="rounded-lg px-3 py-2 text-sm font-semibold text-[#AEB6CE] hover:text-white hover:bg-white/5">المميزات</a>
+        <a href="#how" class="rounded-lg px-3 py-2 text-sm font-semibold text-[#AEB6CE] hover:text-white hover:bg-white/5">كيف يعمل</a>
+        <a href="#pricing" class="rounded-lg px-3 py-2 text-sm font-semibold text-[#AEB6CE] hover:text-white hover:bg-white/5">الأسعار</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <!-- زائر -->
+        <div id="navGuest" class="flex items-center gap-2">
+          <button class="btn btn-ghost btn-sm" onclick="go('auth','login')">تسجيل الدخول</button>
+          <button class="btn btn-primary btn-sm" onclick="go('auth','signup')">ابدأ الآن</button>
+        </div>
+        <!-- مسجّل -->
+        <div id="navUser" class="hidden-v items-center gap-2">
+          <button class="btn btn-ghost btn-sm" onclick="go('studio')">
+            <span id="navCredits" class="font-extrabold text-[#C4B5FD]">0</span> نقطة
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="go('studio')">الاستوديو</button>
+          <button class="btn btn-ghost btn-sm" onclick="signOut()" title="خروج">خروج</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ====================== الصفحة الرئيسية ====================== -->
+<main id="view-home">
+
+  <!-- Hero -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-10 sm:pt-20 sm:pb-16">
+    <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
+      <div class="fade-in">
+        <span class="pill mb-5">
+          <span class="pulse-dot" style="background:#A78BFA"></span>
+          مصنوع لتجّار سلة وزد والمسوّقين
+        </span>
+        <h1 class="text-[2.1rem] font-extrabold leading-[1.25] sm:text-5xl sm:leading-[1.2]">
+          حوّل صور منتجاتك إلى
+          <span class="grad-text">فيديوهات إعلانية احترافية</span>
+          بالذكاء الاصطناعي في ثوانٍ
+        </h1>
+        <p class="mt-5 max-w-xl text-[1.03rem] leading-8 text-[#9AA3BD]">
+          ارفع صورة المنتج، اكتب سطراً واحداً يصف الحركة التي تريدها، واحصل على فيديو عمودي جاهز
+          لتيك توك وريلز وسناب — بدون كاميرا، بدون مصوّر، وبدون برامج مونتاج.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <button class="btn btn-primary" onclick="go('auth','signup')">
+            جرّب مجاناً الآن
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M14 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <a href="#pricing" class="btn btn-ghost">شاهد الباقات</a>
+        </div>
+        <p class="mt-4 text-[13px]" style="color:#767E9B">
+          ✓ فيديو مجاني واحد عند التسجيل · ✓ بدون بطاقة · ✓ الدفع بالريال عبر مدى وApple&nbsp;Pay
+        </p>
+      </div>
+
+      <!-- معاينة الاستوديو -->
+      <div class="fade-in card p-4 sm:p-5" style="animation-delay:.12s">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-red-400/70"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-300/70"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/70"></span>
+          <span class="ms-auto text-[12px]" style="color:#6F779A">ريلزي · الاستوديو</span>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[1fr_118px]">
+          <div class="space-y-3">
+            <div class="card-2 p-3">
+              <div class="text-[12px] font-semibold text-[#9AA3BD]">صورة المنتج</div>
+              <div class="mt-2 flex items-center gap-2.5">
+                <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:linear-gradient(135deg,#1E293B,#0F172E);border:1px solid var(--stroke)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 16l4.5-5 3.5 4 2.5-3L20 17" stroke="#A78BFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="8" r="1.6" fill="#A78BFA"/><rect x="3" y="4" width="18" height="16" rx="3.4" stroke="#475069" stroke-width="1.6"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="truncate text-[13px] font-semibold">عطر-الليل-100ml.jpg</div>
+                  <div class="text-[11px]" style="color:#6F779A">تم الرفع · 1.2MB</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-2 p-3">
+              <div class="text-[12px] font-semibold text-[#9AA3BD]">وصف الحركة</div>
+              <p class="mt-1.5 text-[13px] leading-6">دوران بطيء للقارورة مع إضاءة ذهبية ناعمة وقطرات ماء تتطاير حولها</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="pill" style="font-size:.72rem">9:16 عمودي</span>
+              <span class="pill" style="font-size:.72rem">720p</span>
+              <span class="pill" style="font-size:.72rem">5 ثوانٍ</span>
+            </div>
+          </div>
+          <div class="vid-tile" style="background:linear-gradient(160deg,#241B46,#0D1226)">
+            <div class="grid h-full place-items-center">
+              <div class="text-center px-2">
+                <div class="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full" style="background:linear-gradient(135deg,var(--indigo),var(--violet))">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M9 7.5v9l7-4.5-7-4.5Z"/></svg>
+                </div>
+                <div class="text-[11px] font-bold text-[#C4B5FD]">جاهز للتحميل</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary mt-4 w-full" onclick="go('auth','signup')">توليد الفيديو</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- كيف يعمل -->
+  <section id="how" class="mx-auto max-w-7xl px-4 sm:px-6 py-14 scroll-mt-20">
+    <h2 class="text-center text-3xl font-extrabold sm:text-[2.1rem]">ثلاث خطوات فقط</h2>
+    <p class="mx-auto mt-3 max-w-lg text-center text-[#9AA3BD]">من صورة ثابتة إلى إعلان متحرّك — دون أي خبرة تقنية.</p>
+    <div class="mt-10 grid gap-5 md:grid-cols-3">
+      <div class="card p-6">
+        <div class="step-num">١</div>
+        <h3 class="mt-4 text-lg font-bold">ارفع صورة المنتج</h3>
+        <p class="mt-2 text-[14px] leading-7 text-[#9AA3BD]">أي صورة من متجرك على سلة أو زد، أو حتى صورة من جوالك. JPG أو PNG.</p>
+      </div>
+      <div class="card p-6">
+        <div class="step-num">٢</div>
+        <h3 class="mt-4 text-lg font-bold">اكتب وصفاً بسيطاً</h3>
+        <p class="mt-2 text-[14px] leading-7 text-[#9AA3BD]">بالعربية: «دوران بطيء مع إضاءة دافئة». واختر المقاس — عمودي للريلز أو مربّع للمنشورات.</p>
+      </div>
+      <div class="card p-6">
+        <div class="step-num">٣</div>
+        <h3 class="mt-4 text-lg font-bold">حمّل الفيديو الإعلاني</h3>
+        <p class="mt-2 text-[14px] leading-7 text-[#9AA3BD]">فيديو MP4 جاهز للنشر مباشرة على تيك توك وإنستقرام وسناب شات.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- المميزات -->
+  <section id="features" class="mx-auto max-w-7xl px-4 sm:px-6 py-14 scroll-mt-20">
+    <h2 class="text-center text-3xl font-extrabold sm:text-[2.1rem]">لماذا ريلزي؟</h2>
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="card p-5">
+        <div class="mb-3 text-2xl">🇸🇦</div>
+        <h3 class="font-bold">عربي بالكامل</h3>
+        <p class="mt-1.5 text-[13.5px] leading-7 text-[#9AA3BD]">واجهة عربية من اليمين لليسار، ودعم كتابة الوصف بالعربية مباشرة.</p>
+      </div>
+      <div class="card p-5">
+        <div class="mb-3 text-2xl">⚡</div>
+        <h3 class="font-bold">دقائق لا أيام</h3>
+        <p class="mt-1.5 text-[13.5px] leading-7 text-[#9AA3BD]">بدل انتظار مصوّر أو مونتير، الفيديو يجهز أثناء تحضير قهوتك.</p>
+      </div>
+      <div class="card p-5">
+        <div class="mb-3 text-2xl">📱</div>
+        <h3 class="font-bold">مقاسات المنصات</h3>
+        <p class="mt-1.5 text-[13.5px] leading-7 text-[#9AA3BD]">9:16 لتيك توك والريلز، و1:1 للمنشورات والإعلانات المدفوعة.</p>
+      </div>
+      <div class="card p-5">
+        <div class="mb-3 text-2xl">💳</div>
+        <h3 class="font-bold">دفع محلي</h3>
+        <p class="mt-1.5 text-[13.5px] leading-7 text-[#9AA3BD]">بالريال السعودي عبر مدى وApple Pay والبطاقات — بدون اشتراك ملزم.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- الأسعار -->
+  <section id="pricing" class="mx-auto max-w-7xl px-4 sm:px-6 py-14 scroll-mt-20">
+    <h2 class="text-center text-3xl font-extrabold sm:text-[2.1rem]">باقات واضحة، بدون مفاجآت</h2>
+    <p class="mx-auto mt-3 max-w-lg text-center text-[#9AA3BD]">ادفع مرة واحدة واستخدم نقاطك وقت ما تشاء. كل نقطة = فيديو واحد.</p>
+
+    <div id="plansGrid" class="mt-10 grid gap-5 md:grid-cols-3 md:items-start"></div>
+
+    <p class="mt-6 text-center text-[13px]" style="color:#6F779A">
+      النقاط لا تنتهي صلاحيتها · الأسعار لا تشمل ضريبة القيمة المضافة
+    </p>
+  </section>
+
+  <!-- CTA -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 py-14">
+    <div class="card p-8 text-center sm:p-14" style="background:linear-gradient(135deg,rgba(79,70,229,.2),rgba(139,92,246,.1))">
+      <h2 class="text-2xl font-extrabold sm:text-[2rem]">جرّب أول فيديو مجاناً</h2>
+      <p class="mx-auto mt-3 max-w-md text-[#A7AFC7]">سجّل حسابك واحصل على نقطة مجانية — بدون بطاقة ائتمانية.</p>
+      <button class="btn btn-primary mt-7" onclick="go('auth','signup')">إنشاء حساب مجاني</button>
+    </div>
+  </section>
+
+  <footer class="mx-auto max-w-7xl px-4 sm:px-6 pb-12 pt-4">
+    <div class="flex flex-col items-center justify-between gap-4 border-t pt-7 sm:flex-row" style="border-color:var(--stroke)">
+      <div class="flex items-center gap-2.5">
+        <div class="grid h-7 w-7 place-items-center rounded-lg" style="background:linear-gradient(135deg,var(--indigo),var(--violet))">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M9 7.5v9l7-4.5-7-4.5Z"/></svg>
+        </div>
+        <span class="font-bold">ريلزي</span>
+      </div>
+      <p class="text-[13px]" style="color:#6F779A">© <span id="yr"></span> ريلزي · جميع الحقوق محفوظة</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ====================== المصادقة ====================== -->
+<main id="view-auth" class="hidden-v">
+  <div class="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:py-20">
+    <div class="card fade-in p-7 sm:p-8">
+      <h1 id="authTitle" class="text-2xl font-extrabold">إنشاء حساب جديد</h1>
+      <p id="authSub" class="mt-2 text-[14px] text-[#9AA3BD]">احصل على نقطة مجانية لتجربة أول فيديو.</p>
+
+      <form id="authForm" class="mt-6 space-y-4" onsubmit="submitAuth(event)">
+        <div>
+          <label class="lbl" for="em">البريد الإلكتروني</label>
+          <input id="em" class="field" type="email" dir="ltr" required placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div>
+          <label class="lbl" for="pw">كلمة المرور</label>
+          <input id="pw" class="field" type="password" dir="ltr" required minlength="6" placeholder="٦ أحرف على الأقل" autocomplete="current-password">
+        </div>
+        <button id="authBtn" class="btn btn-primary w-full" type="submit">إنشاء الحساب</button>
+      </form>
+
+      <p id="authMsg" class="mt-4 hidden-v rounded-xl px-4 py-3 text-[13.5px] leading-6"></p>
+
+      <div class="mt-6 border-t pt-5 text-center text-[14px]" style="border-color:var(--stroke)">
+        <span class="text-[#9AA3BD]" id="authSwapTxt">لديك حساب بالفعل؟</span>
+        <button class="font-bold text-[#C4B5FD] hover:underline" onclick="toggleAuthMode()" id="authSwapBtn">تسجيل الدخول</button>
+      </div>
+    </div>
+    <button class="btn btn-ghost mx-auto mt-5" onclick="go('home')">← العودة للرئيسية</button>
+  </div>
+</main>
+
+<!-- ====================== الاستوديو ====================== -->
+<main id="view-studio" class="hidden-v">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- رصيد النقاط -->
+    <div class="card fade-in mb-7 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-5">
+        <div class="flex items-center gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl" style="background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 10px 30px -12px rgba(139,92,246,.9)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.2h5.2L9 22l8.6-11.4h-5.3L13 2Z" fill="#fff"/></svg>
+          </div>
+          <div>
+            <div class="text-[13px] font-semibold" style="color:#9AA3BD">رصيدك المتبقي</div>
+            <div class="flex items-baseline gap-2">
+              <span id="creditBig" class="text-4xl font-extrabold leading-none">—</span>
+              <span class="text-[15px] font-bold text-[#C4B5FD]">نقطة</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="userEmail" class="pill" dir="ltr" style="font-size:.74rem"></span>
+          <button class="btn btn-primary" onclick="go('billing')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            شحن نقاط إضافية
+          </button>
+        </div>
+      </div>
+      <div id="zeroWarn" class="hidden-v mt-5 rounded-xl px-4 py-3 text-[13.5px] font-semibold"
+           style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:#FDE68A">
+        ⚠️ رصيدك صفر — اشترِ باقة لمواصلة توليد الفيديوهات.
+      </div>
+    </div>
+
+    <div class="grid gap-7 lg:grid-cols-[minmax(0,420px)_1fr] lg:items-start">
+
+      <!-- نموذج التوليد -->
+      <section class="card fade-in p-5 sm:p-6 lg:sticky lg:top-24">
+        <h2 class="text-xl font-extrabold">إنشاء فيديو جديد</h2>
+        <p class="mt-1.5 text-[13.5px] text-[#9AA3BD]">كل عملية توليد تخصم نقطة واحدة.</p>
+
+        <!-- المصدر -->
+        <div class="mt-6">
+          <label class="lbl">مصدر الفيديو</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="ratio-pick" data-on="1" data-src="image" onclick="pickSrc('image')">من صورة منتج</div>
+            <div class="ratio-pick" data-src="text" onclick="pickSrc('text')">من نص فقط</div>
+          </div>
+        </div>
+
+        <!-- رفع الصورة -->
+        <div id="uploadBox" class="mt-4">
+          <label class="lbl">صورة المنتج</label>
+          <div class="drop" onclick="document.getElementById('imgInput').click()">
+            <input id="imgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden-v" onchange="onPickImage(this)">
+            <div id="dropIdle">
+              <svg class="mx-auto mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L8 8m4-4l4 4" stroke="#A78BFA" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V16" stroke="#60688A" stroke-width="1.9" stroke-linecap="round"/></svg>
+              <div class="text-[13.5px] font-bold">اضغط لرفع صورة المنتج</div>
+              <div class="mt-1 text-[11.5px]" style="color:#6F779A">PNG أو JPG · حتى 5 ميجابايت</div>
+            </div>
+            <div id="dropDone" class="hidden-v">
+              <img id="imgPrev" alt="معاينة" class="mx-auto max-h-36 rounded-xl border" style="border-color:var(--stroke)">
+              <div id="imgName" class="mt-2.5 truncate text-[12.5px] font-semibold"></div>
+              <div class="mt-1 text-[11.5px] text-[#C4B5FD]">اضغط لتغيير الصورة</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- اسم المشروع -->
+        <div class="mt-4">
+          <label class="lbl" for="projName">اسم المشروع <span style="color:#6F779A;font-weight:400">(اختياري — للعودة إليه لاحقاً)</span></label>
+          <input id="projName" class="field" type="text" maxlength="80" placeholder="مثال: إعلان عطر الليل — رمضان">
+        </div>
+
+        <!-- البرومبت -->
+        <div class="mt-4">
+          <label class="lbl" for="prompt">وصف حركة الفيديو</label>
+          <textarea id="prompt" class="field" rows="3" maxlength="600"
+            placeholder="مثال: دوران بطيء للمنتج مع إضاءة ذهبية ناعمة وخلفية رخامية فاتحة"></textarea>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" class="pill" style="font-size:.72rem;cursor:pointer" onclick="setPrompt(this)">دوران بطيء وإضاءة ذهبية</button>
+            <button type="button" class="pill" style="font-size:.72rem;cursor:pointer" onclick="setPrompt(this)">تكبير سينمائي تدريجي</button>
+            <button type="button" class="pill" style="font-size:.72rem;cursor:pointer" onclick="setPrompt(this)">قطرات ماء ورشّات منعشة</button>
+          </div>
+        </div>
+
+        <!-- المقاس -->
+        <div class="mt-4">
+          <label class="lbl">مقاس الفيديو</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="ratio-pick" data-on="1" data-ratio="9:16" onclick="pickRatio('9:16')">
+              عمودي 9:16
+              <div class="mt-0.5 text-[11px] font-normal" style="color:#8C94B2">تيك توك · ريلز</div>
+            </div>
+            <div class="ratio-pick" data-ratio="1:1" onclick="pickRatio('1:1')">
+              مربع 1:1
+              <div class="mt-0.5 text-[11px] font-normal" style="color:#8C94B2">منشورات · إعلانات</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="genBtn" class="btn btn-primary mt-6 w-full" onclick="generate()">
+          <span id="genLabel">توليد الفيديو (يخصم 1 نقطة)</span>
+        </button>
+        <p id="genMsg" class="mt-3 hidden-v rounded-xl px-4 py-3 text-[13px] leading-6"></p>
+      </section>
+
+      <!-- فيديوهاتي -->
+      <section class="fade-in">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl font-extrabold">
+            <span id="gridTitle">فيديوهاتي السابقة</span>
+            <span id="gridCount" class="ms-1.5 text-[14px] font-bold text-[#C4B5FD]"></span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="trashToggle" class="btn btn-ghost btn-sm" onclick="toggleTrash()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5h6v2m-8 0l1 13h8l1-13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              المحذوفات
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="loadVideos()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              تحديث
+            </button>
+          </div>
+        </div>
+
+        <div id="vidEmpty" class="card p-10 text-center">
+          <div class="mb-3 text-3xl">🎬</div>
+          <h3 id="emptyTitle" class="font-bold">لا توجد فيديوهات بعد</h3>
+          <p id="emptyBody" class="mx-auto mt-2 max-w-xs text-[13.5px] leading-7 text-[#9AA3BD]">ارفع صورة منتجك واضغط «توليد الفيديو» لإنشاء أول إعلان.</p>
+        </div>
+
+        <div id="vidGrid" class="hidden-v grid grid-cols-2 gap-4 sm:grid-cols-3"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ====================== شراء الباقات ====================== -->
+<main id="view-billing" class="hidden-v">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 py-10">
+    <button class="btn btn-ghost mb-7" onclick="go('studio')">← رجوع للاستوديو</button>
+    <h1 class="text-center text-3xl font-extrabold sm:text-[2.1rem]">شحن نقاط</h1>
+    <p class="mx-auto mt-3 max-w-md text-center text-[#9AA3BD]">
+      رصيدك الحالي <b id="billCredits" class="text-[#C4B5FD]">0</b> نقطة. اختر باقة وتُضاف النقاط تلقائياً بعد الدفع.
+    </p>
+    <div id="billingGrid" class="mt-10 grid gap-5 md:grid-cols-3 md:items-start"></div>
+    <p class="mt-7 text-center text-[13px]" style="color:#6F779A">الدفع آمن عبر بوابة ميسّر (Moyasar) — مدى، فيزا، ماستركارد، Apple Pay</p>
+  </div>
+</main>
+
+</div><!-- /wrap -->
+
+<div id="toast" class="toast hidden-v"></div>
+
+<script>
+/* ===================================================================
+   ريلزي — منطق التطبيق
+   لا يوجد وضع محاكاة في هذا الملف. كل نتيجة تُعرض هي نتيجة حقيقية من
+   Supabase أو fal.ai، وكل فشل يُعرض بسببه الحقيقي وما يجب فعله لإصلاحه.
+   الإعدادات كلها في config.js — لا تعدّل هنا.
+   =================================================================== */
+
+/* المفاتيح من config.js، أو من هذا المتصفح إن ربطها المستخدم من شاشة الإعداد.
+   config.js له الأولوية دائماً — هو مصدر الإنتاج. */
+const CFG = Object.assign({}, window.REELZY_CONFIG || {});
+const LS_KEY = "reelzy.conn";
+if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved?.url && saved?.key) { CFG.SUPABASE_URL = saved.url; CFG.SUPABASE_ANON_KEY = saved.key; CFG._fromBrowser = true; }
+  } catch (_) {}
+}
+
+/* أدوات شاشة الإعداد — تعمل قبل تهيئة التطبيق */
+function gateSay(text, kind) {
+  const e = document.getElementById("gateMsg");
+  const p = { err:["rgba(239,68,68,.12)","rgba(239,68,68,.35)","#FCA5A5"],
+              ok:["rgba(16,185,129,.12)","rgba(16,185,129,.35)","#6EE7B7"],
+              warn:["rgba(251,191,36,.12)","rgba(251,191,36,.35)","#FDE68A"] }[kind || "err"];
+  e.innerHTML = text;
+  e.style.background = p[0]; e.style.border = "1px solid " + p[1]; e.style.color = p[2];
+  e.classList.remove("hidden-v");
+}
+
+async function gateConnect() {
+  const url = document.getElementById("gateUrl").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("gateKey").value.trim();
+  if (!/^https:\/\/.+\.supabase\.(co|in)$/.test(url)) return gateSay("العنوان يجب أن يكون مثل <span dir='ltr'>https://xxxx.supabase.co</span>");
+  if (!/^(eyJ|sb_)/.test(key)) return gateSay("هذا لا يشبه مفتاح anon — انسخ «anon public» من Project Settings → API");
+  if (/service_role/i.test(key)) return gateSay("🚨 هذا يبدو مفتاح <span dir='ltr'>service_role</span>. لا تستخدمه في المتصفح أبداً — أعد توليده فوراً.");
+
+  gateSay("جاري الفحص…", "warn");
+  try {
+    // فحص حقيقي: هل الجدول موجود والمفتاح مقبول؟
+    const r = await fetch(`${url}/rest/v1/profiles?select=credits&limit=0`, {
+      headers: { apikey: key, Authorization: "Bearer " + key },
+    });
+    if (r.status === 401) return gateSay("المفتاح مرفوض (401) — تأكّد أنه مفتاح هذا المشروع نفسه.");
+    const body = await r.text();
+    if (r.status === 404 || /does not exist|could not find the table/i.test(body))
+      return gateSay("الاتصال نجح، لكن جدول <span dir='ltr'>profiles</span> غير موجود.<br>طبّق <span dir='ltr'>supabase/schema.sql</span> في SQL Editor ثم أعد المحاولة.", "warn");
+
+    localStorage.setItem(LS_KEY, JSON.stringify({ url, key }));
+    gateSay("تم الاتصال بمشروعك ✅ — جاري إعادة التحميل…", "ok");
+    setTimeout(() => location.reload(), 700);
+  } catch (e) {
+    gateSay("تعذّر الوصول إلى العنوان. تحقّق من صحته ومن اتصالك بالإنترنت.");
+  }
+}
+
+function gateForget() {
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+const PLANS = CFG.PLANS || [];
+const POLL_MS = CFG.POLL_MS || 6000;
+const MAX_MB  = CFG.MAX_IMAGE_MB || 5;
+
+const $  = (id) => document.getElementById(id);
+const AR = (n) => Number(n || 0).toLocaleString("ar-SA");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ===================================================================
+   ١) بوابة الإعداد — بدون مفاتيح لا يعمل شيء، ولا تُعرض نتيجة وهمية
+   =================================================================== */
+function missingConfig() {
+  const miss = [];
+  if (!CFG || !Object.keys(CFG).length) miss.push(["config.js", "لم يُحمّل الملف أو لم يُعرّف window.REELZY_CONFIG"]);
+  if (!CFG.SUPABASE_URL)      miss.push(["SUPABASE_URL", "عنوان مشروعك في Supabase"]);
+  if (!CFG.SUPABASE_ANON_KEY) miss.push(["SUPABASE_ANON_KEY", "المفتاح العام anon"]);
+  if (CFG.SUPABASE_URL && !/^https:\/\/.+\.supabase\.(co|in)$/.test(CFG.SUPABASE_URL.replace(/\/+$/, "")))
+    miss.push(["SUPABASE_URL", "الصيغة غير متوقّعة — يجب أن تشبه https://xxxx.supabase.co"]);
+  if (CFG.SUPABASE_ANON_KEY && !/^(eyJ|sb_)/.test(CFG.SUPABASE_ANON_KEY))
+    miss.push(["SUPABASE_ANON_KEY", "لا يشبه مفتاح Supabase — تأكّد أنك نسخت «anon public»"]);
+  if (/service_role/i.test(JSON.stringify(CFG)))
+    miss.push(["🚨 خطر", "يبدو أن مفتاح service_role موضوع في config.js — احذفه فوراً وأعد توليده من لوحة Supabase"]);
+  return miss;
+}
+
+const gaps = missingConfig();
+if (gaps.length) {
+  $("setupMissing").innerHTML = gaps.map(([k, why]) => `
+    <div class="flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px]"
+         style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28)">
+      <span class="mt-0.5 shrink-0" style="color:#FCA5A5">✕</span>
+      <span><b dir="ltr" style="color:#FCA5A5">${esc(k)}</b>
+      <span class="text-[#9AA3BD]"> — ${esc(why)}</span></span>
+    </div>`).join("");
+  if (localStorage.getItem(LS_KEY)) $("gateClear").classList.remove("hidden-v");
+  $("setupGate").classList.remove("hidden-v");
+  throw new Error("REELZY: إعداد ناقص — التشغيل موقوف عن قصد.");
+}
+
+// إن كان الربط من المتصفح لا من config.js، نقولها صراحةً — لا نُخفيها
+if (CFG._fromBrowser) {
+  const b = document.createElement("div");
+  b.style.cssText = "position:relative;z-index:40;background:linear-gradient(90deg,rgba(139,92,246,.18),rgba(139,92,246,.06));border-block-end:1px solid rgba(167,139,250,.35)";
+  b.innerHTML = `<div class="mx-auto max-w-7xl px-4 py-2 text-center text-[12.5px]" style="color:#DDD6FE">
+    🔗 متصل بمشروعك من هذا المتصفح (بيانات حقيقية). للإنتاج ضع المفتاحين في
+    <code dir="ltr" class="rounded bg-black/30 px-1">config.js</code>.
+    <button class="ms-2 font-bold underline" onclick="gateForget()">فصل</button>
+  </div>`;
+  document.body.insertBefore(b, document.body.firstChild);
+}
+
+const sb = window.supabase.createClient(CFG.SUPABASE_URL.replace(/\/+$/, ""), CFG.SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+/* ===================================================================
+   ٢) الحالة
+   =================================================================== */
+const state = {
+  user: null, credits: 0, videos: [],
+  authMode: "signup", src: "image", ratio: "9:16",
+  file: null, polling: null, showTrash: false, booted: false,
+};
+
+$("yr").textContent = new Date().getFullYear();
+
+/* ===================================================================
+   ٣) أدوات واجهة
+   =================================================================== */
+function toast(msg, kind = "ok") {
+  const t = $("toast");
+  const p = { ok:["rgba(16,185,129,.16)","rgba(16,185,129,.45)","#6EE7B7"],
+              err:["rgba(239,68,68,.16)","rgba(239,68,68,.45)","#FCA5A5"],
+              warn:["rgba(251,191,36,.16)","rgba(251,191,36,.45)","#FDE68A"] }[kind];
+  t.innerHTML = `<div class="rounded-2xl px-5 py-3.5 text-[14px] font-semibold text-center"
+    style="background:${p[0]};border:1px solid ${p[1]};color:${p[2]};backdrop-filter:blur(14px)">${esc(msg)}</div>`;
+  t.classList.remove("hidden-v");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.add("hidden-v"), 5000);
+}
+
+function inlineMsg(el, text, kind = "err") {
+  const e = $(el);
+  const p = { err:["rgba(239,68,68,.12)","rgba(239,68,68,.35)","#FCA5A5"],
+              ok:["rgba(16,185,129,.12)","rgba(16,185,129,.35)","#6EE7B7"],
+              warn:["rgba(251,191,36,.12)","rgba(251,191,36,.35)","#FDE68A"] }[kind];
+  e.innerHTML = text;
+  e.style.background = p[0]; e.style.border = "1px solid " + p[1]; e.style.color = p[2];
+  e.classList.remove("hidden-v");
+}
+const clearMsg = (el) => $(el).classList.add("hidden-v");
+
+/* ===================================================================
+   ٤) التنقّل
+   =================================================================== */
+const VIEWS = ["home", "auth", "studio", "billing"];
+function go(view, mode) {
+  if ((view === "studio" || view === "billing") && !state.user) { view = "auth"; mode = "login"; }
+  VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden-v", v !== view));
+  if (view === "auth" && mode) setAuthMode(mode);
+  if (view === "studio") { renderCredits(); loadVideos(); }
+  if (view === "billing") { renderPlans("billingGrid", true); renderCredits(); }
+  $("navLinks").classList.toggle("hidden-v", view !== "home");
+  window.scrollTo({ top: 0, behavior: "instant" });
+  const target = "#/" + (view === "home" ? "" : view);
+  if (location.hash !== target) history.replaceState(null, "", target);
+}
+
+/* ===================================================================
+   ٥) بطاقات الباقات
+   =================================================================== */
+function renderPlans(target, buying) {
+  $(target).innerHTML = PLANS.map(p => `
+    <div class="card p-6 ${p.featured ? "plan-featured md:-mt-3 md:pb-8" : ""}">
+      ${p.featured ? `<div class="mb-3 inline-flex rounded-full px-3 py-1 text-[11.5px] font-extrabold"
+          style="background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff">الأكثر طلباً</div>` : ""}
+      <h3 class="text-lg font-extrabold">${esc(p.name)}</h3>
+      <div class="mt-3 flex items-baseline gap-1.5">
+        <span class="text-4xl font-extrabold">${AR(p.price)}</span>
+        <span class="text-[15px] font-bold text-[#9AA3BD]">ريال</span>
+      </div>
+      <div class="mt-1.5 text-[14px] font-bold text-[#C4B5FD]">${AR(p.credits)} فيديو</div>
+      <div class="mt-1 text-[12px]" style="color:#6F779A">≈ ${(p.price / p.credits).toFixed(2)} ريال للفيديو</div>
+      <ul class="mt-5 space-y-2.5">
+        ${(p.perks || []).map(f => `<li class="flex items-start gap-2 text-[13.5px] leading-6 text-[#C3CAE0]">
+          <svg class="mt-1 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>${esc(f)}</span></li>`).join("")}
+      </ul>
+      <button class="btn ${p.featured ? "btn-primary" : "btn-ghost"} mt-6 w-full"
+        onclick="${buying ? `buy('${p.id}')` : `go('auth','signup')`}">
+        ${buying ? "اشترِ الآن" : "ابدأ بهذه الباقة"}
+      </button>
+    </div>`).join("");
+}
+renderPlans("plansGrid", false);
+
+/* ===================================================================
+   ٦) المصادقة — حقيقية عبر Supabase Auth
+   =================================================================== */
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const s = mode === "signup";
+  $("authTitle").textContent   = s ? "إنشاء حساب جديد" : "تسجيل الدخول";
+  $("authSub").textContent     = s ? "احصل على نقطة مجانية لتجربة أول فيديو." : "أدخل بياناتك للوصول إلى الاستوديو.";
+  $("authBtn").textContent     = s ? "إنشاء الحساب" : "تسجيل الدخول";
+  $("authSwapTxt").textContent = s ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟";
+  $("authSwapBtn").textContent = s ? "تسجيل الدخول" : "إنشاء حساب";
+  $("pw").setAttribute("autocomplete", s ? "new-password" : "current-password");
+  clearMsg("authMsg");
+}
+const toggleAuthMode = () => setAuthMode(state.authMode === "signup" ? "login" : "signup");
+
+async function submitAuth(e) {
+  e.preventDefault();
+  const email = $("em").value.trim().toLowerCase();
+  const pass  = $("pw").value;
+  const btn = $("authBtn"), label = btn.textContent;
+  btn.disabled = true; btn.innerHTML = `<span class="spin"></span> جاري…`;
+  clearMsg("authMsg");
+
+  try {
+    if (state.authMode === "signup") {
+      const { data, error } = await sb.auth.signUp({ email, password: pass });
+      if (error) throw error;
+      if (!data.session) {
+        // تأكيد البريد مفعّل في مشروعك — وهذا هو الإعداد الآمن
+        inlineMsg("authMsg",
+          `تم إنشاء الحساب ✅<br>أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(email)}</b>. أكّد بريدك ثم سجّل الدخول.
+           <br><button class="mt-2 font-bold underline" style="color:inherit" onclick="resendConfirm('${esc(email)}')">لم تصل الرسالة؟ أعد الإرسال</button>`,
+          "ok");
+        setAuthMode("login");
+        $("em").value = email;
+        return;
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw error;
+    }
+    // الباقي يتولّاه onAuthStateChange
+  } catch (err) {
+    inlineMsg("authMsg", translateErr(err), "err");
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+async function resendConfirm(email) {
+  try {
+    const { error } = await sb.auth.resend({ type: "signup", email });
+    if (error) throw error;
+    toast("أُعيد إرسال رسالة التأكيد");
+  } catch (err) { toast(translateErrText(err), "err"); }
+}
+
+function translateErrText(err) {
+  const m = (err?.message || String(err) || "").toLowerCase();
+  if (m.includes("invalid login"))        return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  if (m.includes("already registered"))   return "هذا البريد مسجّل مسبقاً — جرّب تسجيل الدخول.";
+  if (m.includes("email not confirmed"))  return "لم تؤكّد بريدك بعد — تحقّق من رسالة التأكيد.";
+  if (m.includes("password") && m.includes("6")) return "كلمة المرور يجب أن تكون ٦ أحرف على الأقل.";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كثيرة — انتظر دقيقة ثم أعد المحاولة.";
+  if (m.includes("failed to fetch") || m.includes("networkerror"))
+    return "تعذّر الوصول إلى Supabase. تحقّق من SUPABASE_URL في config.js ومن اتصالك.";
+  if (m.includes("invalid api key") || m.includes("apikey"))
+    return "مفتاح anon غير صحيح — أعد نسخه من Project Settings → API.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled"))
+    return "التسجيل معطّل في مشروعك — فعّله من Authentication → Providers → Email.";
+  return err?.message || "حدث خطأ غير متوقع";
+}
+const translateErr = (err) => esc(translateErrText(err));
+
+async function signOut() {
+  await sb.auth.signOut();
+  state.user = null; state.credits = 0; state.videos = [];
+  stopPolling();
+  $("navUser").classList.add("hidden-v"); $("navUser").classList.remove("flex");
+  $("navGuest").classList.remove("hidden-v"); $("navGuest").classList.add("flex");
+  renderCredits();
+  go("home");
+  toast("تم تسجيل الخروج");
+}
+
+function showLoggedIn() {
+  $("navGuest").classList.add("hidden-v"); $("navGuest").classList.remove("flex");
+  $("navUser").classList.remove("hidden-v"); $("navUser").classList.add("flex");
+  $("userEmail").textContent = state.user?.email || "";
+}
+
+sb.auth.onAuthStateChange(async (evt, session) => {
+  if (session?.user) {
+    const isNew = state.user?.id !== session.user.id;
+    state.user = session.user;
+    showLoggedIn();
+    await fetchProfile();
+    if (isNew || !state.booted) { state.booted = true; go("studio"); }
+  } else if (evt === "SIGNED_OUT") {
+    state.user = null;
+  }
+});
+
+/* ===================================================================
+   ٧) الرصيد — يُقرأ من قاعدة البيانات، ولا يُكتب من المتصفح أبداً
+   =================================================================== */
+async function fetchProfile() {
+  if (!state.user) return;
+  const { data, error } = await sb.from("profiles").select("credits").eq("id", state.user.id).maybeSingle();
+
+  if (error) {
+    const m = (error.message || "").toLowerCase();
+    if (m.includes("does not exist") || error.code === "42P01") {
+      toast("جدول profiles غير موجود — طبّق supabase/schema.sql في SQL Editor", "err");
+    } else {
+      toast("تعذّر قراءة رصيدك: " + error.message, "err");
+    }
+    return;
+  }
+  if (!data) {
+    // المستخدم موجود في auth لكن بلا ملف ⇒ التريجر لم يُطبّق
+    toast("لا يوجد ملف لحسابك — تأكّد أن on_auth_user_created موجود في schema.sql", "err");
+    return;
+  }
+  state.credits = data.credits;
+  renderCredits();
+}
+
+function renderCredits() {
+  $("creditBig").textContent   = AR(state.credits);
+  $("navCredits").textContent  = AR(state.credits);
+  $("billCredits").textContent = AR(state.credits);
+  $("zeroWarn").classList.toggle("hidden-v", state.credits > 0);
+}
+
+/* ===================================================================
+   ٨) نموذج التوليد
+   =================================================================== */
+function pickSrc(v) {
+  state.src = v;
+  document.querySelectorAll("[data-src]").forEach(el => el.dataset.on = (el.dataset.src === v ? "1" : ""));
+  $("uploadBox").classList.toggle("hidden-v", v !== "image");
+}
+function pickRatio(v) {
+  state.ratio = v;
+  document.querySelectorAll("[data-ratio]").forEach(el => el.dataset.on = (el.dataset.ratio === v ? "1" : ""));
+}
+const setPrompt = (btn) => { $("prompt").value = btn.textContent.trim(); };
+
+function onPickImage(input) {
+  const f = input.files?.[0];
+  if (!f) return;
+  if (f.size > MAX_MB * 1024 * 1024) { toast(`الصورة أكبر من ${MAX_MB} ميجابايت`, "err"); input.value = ""; return; }
+  state.file = f;
+  $("imgPrev").src = URL.createObjectURL(f);
+  $("imgName").textContent = f.name;
+  $("dropIdle").classList.add("hidden-v");
+  $("dropDone").classList.remove("hidden-v");
+}
+
+/** يقرأ رسالة الخطأ الحقيقية من داخل استجابة دالة Edge */
+async function fnError(error, fnName) {
+  try {
+    const body = await error?.context?.json?.();
+    if (body?.error) return body.error;
+  } catch (_) {}
+  const status = error?.context?.status;
+  if (status === 404) return `الدالة «${fnName}» غير منشورة. نفّذ:  supabase functions deploy ${fnName}`;
+  if (status === 401) return "انتهت جلستك — سجّل الخروج والدخول مرة أخرى.";
+  if (status === 500) return `خطأ داخلي في «${fnName}». اقرأ السبب بـ:  supabase functions logs ${fnName}`;
+  const m = (error?.message || "").toLowerCase();
+  if (m.includes("failed to fetch") || m.includes("failed to send"))
+    return `تعذّر الوصول إلى الدالة «${fnName}» — تأكّد أنها منشورة وأن ALLOWED_ORIGIN يسمح بنطاق موقعك.`;
+  return error?.message || "خطأ غير معروف من الخادم";
+}
+
+async function generate() {
+  clearMsg("genMsg");
+  const prompt = $("prompt").value.trim();
+  const name   = $("projName").value.trim();
+
+  if (!state.user)                          return go("auth", "login");
+  if (prompt.length < 3)                    return inlineMsg("genMsg", "اكتب وصفاً لحركة الفيديو (٣ أحرف على الأقل).", "warn");
+  if (state.src === "image" && !state.file) return inlineMsg("genMsg", "ارفع صورة المنتج، أو اختر «من نص فقط».", "warn");
+  if (state.credits < 1) {
+    inlineMsg("genMsg", "رصيدك صفر — اشترِ باقة لمواصلة التوليد.", "warn");
+    return toast("رصيدك صفر · اشترِ باقة للمتابعة", "warn");
+  }
+
+  const btn = $("genBtn");
+  btn.disabled = true;
+
+  try {
+    // ١) رفع الصورة إلى Supabase Storage
+    let imageUrl = null;
+    if (state.src === "image") {
+      btn.innerHTML = `<span class="spin"></span> جاري رفع الصورة…`;
+      const ext  = (state.file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `${state.user.id}/${Date.now()}.${ext || "jpg"}`;
+      const up = await sb.storage.from("product-images")
+        .upload(path, state.file, { upsert: false, contentType: state.file.type });
+      if (up.error) {
+        const m = (up.error.message || "").toLowerCase();
+        if (m.includes("not found") || m.includes("bucket"))
+          throw new Error("مخزن product-images غير موجود — طبّق supabase/schema.sql كاملاً (القسم ٥).");
+        if (m.includes("policy") || m.includes("unauthorized"))
+          throw new Error("سياسة الرفع ترفض الطلب — تأكّد من تطبيق سياسات storage في schema.sql.");
+        throw new Error("فشل رفع الصورة: " + up.error.message);
+      }
+      imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    }
+
+    // ٢) الخادم هو من يخصم النقطة ويتصل بـ fal — FAL_KEY لا يصل للمتصفح
+    btn.innerHTML = `<span class="spin"></span> جاري إرسال الطلب…`;
+    const { data, error } = await sb.functions.invoke("generate-video", {
+      body: { prompt, image_url: imageUrl, aspect_ratio: state.ratio, project_name: name || null },
+    });
+    if (error)       throw new Error(await fnError(error, "generate-video"));
+    if (data?.error) throw new Error(data.error);
+    if (!data?.video_id) throw new Error("الخادم لم يُرجع معرّف فيديو — راجع سجلات generate-video.");
+
+    state.credits = Number.isInteger(data.credits_left) ? data.credits_left : Math.max(0, state.credits - 1);
+    renderCredits();
+    toast("تم إرسال الطلب إلى fal.ai — سيظهر الفيديو تلقائياً عند جهوزه");
+    $("prompt").value = ""; $("projName").value = "";
+    state.showTrash = false;
+    await loadVideos();
+    startPolling();
+
+  } catch (err) {
+    inlineMsg("genMsg", esc(err.message || "تعذّر بدء التوليد"), "err");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span id="genLabel">توليد الفيديو (يخصم 1 نقطة)</span>`;
+  }
+}
+
+/** إعادة توليد من مشروع محفوظ — تخصم نقطة جديدة وتحفظ الأصل */
+async function regen(id) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  if (state.credits < 1) return toast("رصيدك صفر — اشترِ باقة لإعادة التوليد", "warn");
+  if (!confirm(`إعادة توليد «${v.project_name || v.prompt.slice(0, 30)}» تخصم نقطة واحدة. متابعة؟`)) return;
+
+  try {
+    const { data, error } = await sb.functions.invoke("generate-video", {
+      body: {
+        prompt: v.prompt, image_url: v.image_url, aspect_ratio: v.aspect_ratio,
+        project_name: v.project_name, parent_id: v.id,
+      },
+    });
+    if (error)       throw new Error(await fnError(error, "generate-video"));
+    if (data?.error) throw new Error(data.error);
+    state.credits = Number.isInteger(data.credits_left) ? data.credits_left : state.credits - 1;
+    renderCredits();
+    toast("جاري إعادة التوليد بنفس المدخلات");
+    await loadVideos(); startPolling();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+/** يحمّل مدخلات مشروع محفوظ في النموذج لتعديلها */
+function editProject(id) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  $("prompt").value   = v.prompt || "";
+  $("projName").value = v.project_name || "";
+  pickRatio(v.aspect_ratio === "1:1" ? "1:1" : "9:16");
+  if (v.image_url) {
+    pickSrc("image");
+    state.file = null;
+    $("imgPrev").src = v.image_url;
+    $("imgName").textContent = "صورة المشروع المحفوظة";
+    $("dropIdle").classList.add("hidden-v");
+    $("dropDone").classList.remove("hidden-v");
+    inlineMsg("genMsg",
+      "حمّلنا مدخلات المشروع. عدّل الوصف ثم اضغط توليد — <b>ارفع صورة جديدة إن أردت تغييرها</b>.", "warn");
+  } else { pickSrc("text"); }
+  $("prompt").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function renameProject(id) {
+  const v = state.videos.find(x => x.id === id);
+  const name = prompt("اسم المشروع:", v?.project_name || "");
+  if (name === null) return;
+  const { error } = await sb.from("videos").update({ project_name: name.trim() || null }).eq("id", id);
+  if (error) return toast("تعذّر تغيير الاسم: " + error.message, "err");
+  toast("تم تغيير الاسم");
+  loadVideos();
+}
+
+async function trashProject(id) {
+  const { error } = await sb.from("videos").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) return toast("تعذّر الحذف: " + error.message, "err");
+  toast("نُقل إلى المحذوفات — يمكنك استعادته");
+  loadVideos();
+}
+
+async function restoreProject(id) {
+  const { error } = await sb.from("videos").update({ deleted_at: null }).eq("id", id);
+  if (error) return toast("تعذّرت الاستعادة: " + error.message, "err");
+  toast("تمت الاستعادة");
+  loadVideos();
+}
+
+function toggleTrash() {
+  state.showTrash = !state.showTrash;
+  $("trashToggle").dataset.on = state.showTrash ? "1" : "";
+  $("trashToggle").style.borderColor = state.showTrash ? "var(--violet)" : "";
+  loadVideos();
+}
+
+/* ===================================================================
+   ٩) المشاريع
+   =================================================================== */
+async function loadVideos() {
+  if (!state.user) return;
+  let q = sb.from("videos")
+    .select("id,project_name,status,prompt,image_url,aspect_ratio,video_url,error_message,parent_id,deleted_at,created_at")
+    .order("created_at", { ascending: false }).limit(90);
+  q = state.showTrash ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
+
+  const { data, error } = await q;
+  if (error) {
+    const m = (error.message || "").toLowerCase();
+    if (m.includes("deleted_at") || m.includes("project_name") || m.includes("column"))
+      toast("مخطط قاعدة البيانات قديم — أعد تطبيق supabase/schema.sql كاملاً", "err");
+    else toast("تعذّر تحميل المشاريع: " + error.message, "err");
+    return;
+  }
+  state.videos = data || [];
+  renderVideos();
+
+  if (!state.showTrash && state.videos.some(v => v.status === "queued" || v.status === "processing")) startPolling();
+  else stopPolling();
+}
+
+function renderVideos() {
+  const has = state.videos.length > 0;
+  $("gridTitle").textContent = state.showTrash ? "المحذوفات" : "مشاريعي";
+  $("gridCount").textContent = has ? `(${AR(state.videos.length)})` : "";
+  $("emptyTitle").textContent = state.showTrash ? "سلة المحذوفات فارغة" : "لا توجد مشاريع بعد";
+  $("emptyBody").textContent  = state.showTrash
+    ? "المشاريع التي تحذفها تظهر هنا ويمكنك استعادتها."
+    : "ارفع صورة منتجك واضغط «توليد الفيديو» لإنشاء أول إعلان.";
+  $("vidEmpty").classList.toggle("hidden-v", has);
+  $("vidGrid").classList.toggle("hidden-v", !has);
+  if (!has) return;
+
+  $("vidGrid").innerHTML = state.videos.map(v => {
+    const sq    = v.aspect_ratio === "1:1" ? "sq" : "";
+    const title = v.project_name || (v.prompt || "").slice(0, 40);
+    const chip  = `<div class="absolute top-2 inset-x-2 truncate rounded-lg px-2 py-1 text-[11px] font-bold"
+      style="background:rgba(10,12,26,.8);border:1px solid var(--stroke);backdrop-filter:blur(6px)"
+      title="${esc(v.prompt || "")}">${esc(title)}${v.parent_id ? " ↻" : ""}</div>`;
+
+    if (state.showTrash) {
+      return `<div class="vid-tile ${sq}">
+        ${v.status === "completed" && v.video_url
+          ? `<video src="${esc(v.video_url)}" preload="metadata" muted style="opacity:.45"></video>`
+          : `<div class="h-full w-full" style="background:#0E1328"></div>`}
+        ${chip}
+        <button class="absolute bottom-2 inset-x-2 rounded-xl py-2 text-[12px] font-bold text-white"
+          style="background:rgba(10,12,26,.85);border:1px solid var(--stroke-2);backdrop-filter:blur(8px)"
+          onclick="restoreProject('${v.id}')">↩ استعادة</button>
+      </div>`;
+    }
+
+    if (v.status === "completed" && v.video_url) {
+      return `<div class="vid-tile ${sq}">
+        <video src="${esc(v.video_url)}" controls playsinline preload="metadata"></video>
+        ${chip}
+        <div class="absolute bottom-2 inset-x-2 space-y-1.5">
+          <a href="${esc(v.video_url)}" download target="_blank" rel="noopener"
+             class="block rounded-xl py-2 text-center text-[12.5px] font-bold text-white"
+             style="background:rgba(10,12,26,.85);border:1px solid var(--stroke-2);backdrop-filter:blur(8px)">⬇ تحميل</a>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="rounded-lg py-1.5 text-[11px] font-bold text-white" title="إعادة توليد (تخصم نقطة)"
+              style="background:rgba(10,12,26,.85);border:1px solid var(--stroke)" onclick="regen('${v.id}')">↻</button>
+            <button class="rounded-lg py-1.5 text-[11px] font-bold text-white" title="تعديل المدخلات"
+              style="background:rgba(10,12,26,.85);border:1px solid var(--stroke)" onclick="editProject('${v.id}')">✎</button>
+            <button class="rounded-lg py-1.5 text-[11px] font-bold text-white" title="حذف (قابل للاستعادة)"
+              style="background:rgba(10,12,26,.85);border:1px solid var(--stroke)" onclick="trashProject('${v.id}')">🗑</button>
+          </div>
+        </div></div>`;
+    }
+
+    if (v.status === "failed") {
+      return `<div class="vid-tile ${sq} grid place-items-center p-3 text-center">
+        ${chip}
+        <div class="px-1">
+          <div class="mb-1.5 text-xl">⚠️</div>
+          <div class="text-[12.5px] font-bold text-red-300">فشل التوليد</div>
+          <div class="mt-1 text-[10.5px] leading-5" style="color:#8C94B2">${esc(v.error_message || "أُعيدت النقطة لرصيدك")}</div>
+          <div class="mt-2 flex justify-center gap-1.5">
+            <button class="rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+              style="background:rgba(10,12,26,.85);border:1px solid var(--stroke)" onclick="editProject('${v.id}')">تعديل</button>
+            <button class="rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+              style="background:rgba(10,12,26,.85);border:1px solid var(--stroke)" onclick="trashProject('${v.id}')">حذف</button>
+          </div>
+        </div></div>`;
+    }
+
+    return `<div class="vid-tile ${sq} grid place-items-center p-3 text-center">
+      ${chip}
+      <div>
+        <div class="mx-auto mb-2.5 grid h-7 w-7 place-items-center">
+          <div class="spin" style="width:28px;height:28px;border-width:3px;border-top-color:#A78BFA"></div>
+        </div>
+        <div class="text-[12.5px] font-bold text-[#C4B5FD]">${v.status === "queued" ? "في طابور fal…" : "جاري التوليد…"}</div>
+        <div class="mt-1 text-[10.5px] leading-5" style="color:#8C94B2">قد يستغرق ١–٤ دقائق</div>
+      </div></div>`;
+  }).join("");
+}
+
+function startPolling() {
+  if (state.polling) return;
+  state.polling = setInterval(async () => {
+    const before = state.videos.filter(v => v.status === "completed").length;
+    await fetchProfile();
+    await loadVideos();
+    if (state.videos.filter(v => v.status === "completed").length > before) toast("🎬 فيديوك جاهز للتحميل!");
+  }, POLL_MS);
+}
+function stopPolling() { if (state.polling) { clearInterval(state.polling); state.polling = null; } }
+
+/* ===================================================================
+   ١٠) الشراء — الفاتورة تُنشأ في الخادم، والنقاط تُضاف بويبهوك ميسّر فقط
+   =================================================================== */
+async function buy(planId) {
+  const plan = PLANS.find(p => p.id === planId);
+  if (!plan) return toast("باقة غير معروفة", "err");
+  try {
+    toast("جاري تحويلك لصفحة الدفع…");
+    const { data, error } = await sb.functions.invoke("create-invoice", {
+      body: { plan_id: planId, callback_url: location.origin + location.pathname + "?paid=1#/studio" },
+    });
+    if (error)       throw new Error(await fnError(error, "create-invoice"));
+    if (data?.error) throw new Error(data.error);
+    if (!data?.url)  throw new Error("لم يصل رابط الدفع — تحقّق من MOYASAR_SECRET_KEY بـ: supabase functions logs create-invoice");
+    location.href = data.url;
+  } catch (err) { toast(err.message || "تعذّر إنشاء فاتورة الدفع", "err"); }
+}
+
+/* ===================================================================
+   ١١) الإقلاع
+   =================================================================== */
+(async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) {
+    state.user = session.user;
+    state.booted = true;
+    showLoggedIn();
+    await fetchProfile();
+
+    const paid = new URLSearchParams(location.search).get("paid");
+    if (paid) {
+      history.replaceState(null, "", location.pathname + "#/studio");
+      toast("تم الدفع ✅ — النقاط تُضاف عبر ويبهوك ميسّر خلال ثوانٍ");
+      // ننتظر الويبهوك: ٥ محاولات قراءة، ولا نضيف شيئاً من المتصفح
+      let tries = 0, start = state.credits;
+      const t = setInterval(async () => {
+        await fetchProfile();
+        if (state.credits > start) { clearInterval(t); toast(`أُضيفت ${AR(state.credits - start)} نقطة`); }
+        else if (++tries >= 5) {
+          clearInterval(t);
+          toast("لم تُضف النقاط بعد. تحقّق من ويبهوك ميسّر: supabase functions logs moyasar-webhook", "warn");
+        }
+      }, 3000);
+    }
+    go(location.hash.includes("billing") ? "billing" : "studio");
+  } else {
+    go(location.hash.replace("#/", "") === "auth" ? "auth" : "home", "login");
+    setAuthMode("signup");
+  }
+})();
+
+</script>
+</body>
+</html>
